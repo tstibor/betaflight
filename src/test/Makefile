@@ -253,6 +253,17 @@ bus_i2c_busdev_unittest_DEFINES := \
 		USE_I2C= \
 		I2CDEV_COUNT=3
 
+ina3221_unittest_SRC := \
+		$(USER_DIR)/drivers/ina3221.c
+
+ina3221_unittest_DEFINES := \
+		USE_I2C= \
+		I2CDEV_COUNT=2 \
+		ENABLE_INA3221=1 \
+		INA3221_I2C_INSTANCE=I2CDEV_1 \
+		INA3221_CHANNEL=2 \
+		INA3221_SHUNT_MILLIOHMS=10
+
 bus_spi_unittest_SRC := \
 		$(TEST_DIR)/atomic_stubs.c \
 		$(USER_DIR)/drivers/bus_spi.c \

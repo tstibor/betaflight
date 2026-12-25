@@ -29,6 +29,9 @@ typedef enum {
     CURRENT_METER_VIRTUAL,
     CURRENT_METER_ESC,
     CURRENT_METER_MSP,
+#if ENABLE_INA3221
+    CURRENT_METER_INA3221,
+#endif // ENABLE_INA3221
     CURRENT_METER_COUNT
 } currentMeterSource_e;
 
@@ -139,6 +142,10 @@ void currentMeterMSPInit(void);
 void currentMeterMSPRefresh(timeUs_t currentTimeUs);
 void currentMeterMSPRead(currentMeter_t *meter);
 void currentMeterMSPSet(uint16_t amperage, uint16_t mAhDrawn);
+
+void currentMeterINA3221Init(void);
+void currentMeterINA3221Refresh(int32_t lastUpdateAt);
+void currentMeterINA3221Read(currentMeter_t *meter);
 
 //
 // API for reading current meters by id.

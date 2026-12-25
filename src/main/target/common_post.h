@@ -1145,6 +1145,12 @@ extern struct linker_symbol __fontdata_end;
 #define ENABLE_BARO_SPA06_PROBE 0
 #endif
 
+// INA3221 I2C battery monitor. The board config must also define
+// INA3221_I2C_INSTANCE, INA3221_CHANNEL (1 to 3) and INA3221_SHUNT_MILLIOHMS.
+#if !defined(ENABLE_INA3221)
+#define ENABLE_INA3221 0
+#endif
+
 // LCD console — runtime debug terminal that scrolls printf/trace output to
 // an attached LCD. Independent of the OSD/displayPort stack. Off by default;
 // configs opt in by setting ENABLE_LCD_CONSOLE 1 plus a panel selector

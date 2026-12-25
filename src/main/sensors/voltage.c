@@ -35,6 +35,7 @@
 #include "config/config_reset.h"
 
 #include "drivers/adc.h"
+#include "drivers/ina3221.h"
 
 #include "flight/mixer.h"
 #include "flight/pid.h"
@@ -49,7 +50,10 @@
 #include "voltage.h"
 
 const char * const voltageMeterSourceNames[VOLTAGE_METER_COUNT] = {
-    "NONE", "ADC", "ESC"
+    "NONE", "ADC", "ESC",
+#if ENABLE_INA3221
+    "INA3221",
+#endif // ENABLE_INA3221
 };
 
 const uint8_t voltageMeterIds[] = {
@@ -305,6 +309,41 @@ void voltageMeterESCReadCombined(voltageMeter_t *voltageMeter)
     voltageMeter->unfiltered = voltageMeterESCState.voltageUnfiltered;
 #endif
 }
+
+//
+// INA3221
+//
+
+#if ENABLE_INA3221
+typedef struct voltageMeterINA3221State_s {
+    uint16_t voltageDisplayFiltered;         // battery voltage in 0.01V steps (filtered)
+    uint16_t voltageUnfiltered;              // battery voltage in 0.01V steps (unfiltered)
+    pt1Filter_t displayFilter;
+} voltageMeterINA3221State_t;
+
+static voltageMeterINA3221State_t voltageMeterINA3221State;
+
+void voltageMeterINA3221Init(void)
+{
+    memset(&voltageMeterINA3221State, 0, sizeof(voltageMeterINA3221State));
+    pt1FilterInit(&voltageMeterINA3221State.displayFilter, pt1FilterGain(GET_BATTERY_LPF_FREQUENCY(batteryConfig()->vbatDisplayLpfPeriod), HZ_TO_INTERVAL(SLOW_VOLTAGE_TASK_FREQ_HZ)));
+    ina3221Init();
+}
+
+void voltageMeterINA3221Refresh(void)
+{
+    const uint16_t millivolts = ina3221ReadMillivolts();
+
+    voltageMeterINA3221State.voltageUnfiltered = millivolts / 10;
+    voltageMeterINA3221State.voltageDisplayFiltered = lrintf(pt1FilterApply(&voltageMeterINA3221State.displayFilter, millivolts) / 10.0f);
+}
+
+void voltageMeterINA3221Read(voltageMeter_t *voltageMeter)
+{
+    voltageMeter->displayFiltered = voltageMeterINA3221State.voltageDisplayFiltered;
+    voltageMeter->unfiltered = voltageMeterINA3221State.voltageUnfiltered;
+}
+#endif // ENABLE_INA3221
 
 //
 // API for using voltage meters using IDs

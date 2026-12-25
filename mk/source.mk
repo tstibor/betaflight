@@ -108,6 +108,7 @@ COMMON_SRC = \
             drivers/display.c \
             drivers/display_canvas.c \
             drivers/dma.c \
+            drivers/ina3221.c \
             drivers/io.c \
             drivers/io_preinit.c \
             drivers/lcd_console.c \

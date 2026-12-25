@@ -166,6 +166,13 @@ void batteryUpdateVoltage(timeUs_t currentTimeUs)
             voltageMeterADCRead(VOLTAGE_SENSOR_ADC_VBAT, &voltageMeter);
             break;
 
+#if ENABLE_INA3221
+        case VOLTAGE_METER_INA3221:
+            voltageMeterINA3221Refresh();
+            voltageMeterINA3221Read(&voltageMeter);
+            break;
+#endif // ENABLE_INA3221
+
         default:
         case VOLTAGE_METER_NONE:
             voltageMeterReset(&voltageMeter);
@@ -472,6 +479,12 @@ void batteryInit(void)
             voltageMeterADCInit();
             break;
 
+#if ENABLE_INA3221
+        case VOLTAGE_METER_INA3221:
+            voltageMeterINA3221Init();
+            break;
+#endif // ENABLE_INA3221
+
         default:
             break;
     }
@@ -502,6 +515,12 @@ void batteryInit(void)
             currentMeterMSPInit();
 #endif
             break;
+
+#if ENABLE_INA3221
+        case CURRENT_METER_INA3221:
+            currentMeterINA3221Init();
+            break;
+#endif // ENABLE_INA3221
 
         default:
             break;
@@ -551,6 +570,13 @@ void batteryUpdateCurrentMeter(timeUs_t currentTimeUs)
             currentMeterMSPRead(&currentMeter);
 #endif
             break;
+
+#if ENABLE_INA3221
+        case CURRENT_METER_INA3221:
+            currentMeterINA3221Refresh(lastUpdateAt);
+            currentMeterINA3221Read(&currentMeter);
+            break;
+#endif // ENABLE_INA3221
 
         default:
         case CURRENT_METER_NONE:

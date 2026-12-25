@@ -40,6 +40,9 @@ typedef enum {
     VOLTAGE_METER_NONE = 0,
     VOLTAGE_METER_ADC,
     VOLTAGE_METER_ESC,
+#if ENABLE_INA3221
+    VOLTAGE_METER_INA3221,
+#endif // ENABLE_INA3221
     VOLTAGE_METER_COUNT
 } voltageMeterSource_e;
 
@@ -117,6 +120,10 @@ void voltageMeterESCInit(void);
 void voltageMeterESCRefresh(void);
 void voltageMeterESCReadCombined(voltageMeter_t *voltageMeter);
 void voltageMeterESCReadMotor(uint8_t motor, voltageMeter_t *voltageMeter);
+
+void voltageMeterINA3221Init(void);
+void voltageMeterINA3221Refresh(void);
+void voltageMeterINA3221Read(voltageMeter_t *voltageMeter);
 
 //
 // api for battery stable voltage detection

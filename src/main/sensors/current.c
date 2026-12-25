@@ -32,6 +32,7 @@
 #include "common/filter.h"
 
 #include "drivers/adc.h"
+#include "drivers/ina3221.h"
 
 #include "pg/pg.h"
 #include "pg/pg_ids.h"
@@ -43,7 +44,10 @@
 #include "current.h"
 
 const char * const currentMeterSourceNames[CURRENT_METER_COUNT] = {
-    "NONE", "ADC", "VIRTUAL", "ESC", "MSP"
+    "NONE", "ADC", "VIRTUAL", "ESC", "MSP",
+#if ENABLE_INA3221
+    "INA3221",
+#endif // ENABLE_INA3221
 };
 
 const uint8_t currentMeterIds[] = {
@@ -124,7 +128,7 @@ static int32_t currentMeterADCToCentiamps(const uint16_t src)
     return centiAmps; // Returns Centiamps to maintain compatability with the rest of the code
 }
 
-#if defined(USE_ADC) || defined(USE_VIRTUAL_CURRENT_METER)
+#if defined(USE_ADC) || defined(USE_VIRTUAL_CURRENT_METER) || ENABLE_INA3221
 static void updateCurrentmAhDrawnState(currentMeterMAhDrawnState_t *state, int32_t amperageLatest, int32_t lastUpdateAt)
 {
     state->mAhDrawnF = state->mAhDrawnF + (amperageLatest * lastUpdateAt / (100.0f * 1000 * 3600));
@@ -289,6 +293,38 @@ void currentMeterMSPRead(currentMeter_t *meter)
     meter->mAhDrawn = currentMeterMSPState.mAhDrawn;
 }
 #endif
+
+//
+// INA3221
+//
+
+#if ENABLE_INA3221
+static currentMeterADCState_t currentMeterINA3221State;
+static pt1Filter_t ina3221CurrentFilter;
+
+void currentMeterINA3221Init(void)
+{
+    memset(&currentMeterINA3221State, 0, sizeof(currentMeterINA3221State));
+    pt1FilterInit(&ina3221CurrentFilter, pt1FilterGain(GET_BATTERY_LPF_FREQUENCY(batteryConfig()->ibatLpfPeriod), HZ_TO_INTERVAL(50)));
+    ina3221Init();
+}
+
+void currentMeterINA3221Refresh(int32_t lastUpdateAt)
+{
+    const int32_t milliamps = ina3221ReadMilliamps();
+
+    currentMeterINA3221State.amperageLatest = milliamps / 10;
+    currentMeterINA3221State.amperage = lrintf(pt1FilterApply(&ina3221CurrentFilter, milliamps) / 10.0f);
+    updateCurrentmAhDrawnState(&currentMeterINA3221State.mahDrawnState, currentMeterINA3221State.amperageLatest, lastUpdateAt);
+}
+
+void currentMeterINA3221Read(currentMeter_t *meter)
+{
+    meter->amperageLatest = currentMeterINA3221State.amperageLatest;
+    meter->amperage = currentMeterINA3221State.amperage;
+    meter->mAhDrawn = currentMeterINA3221State.mahDrawnState.mAhDrawn;
+}
+#endif // ENABLE_INA3221
 
 //
 // API for current meters using IDs
