@@ -45,6 +45,7 @@
 #include "drivers/rangefinder/rangefinder_nooploop.h"
 #include "drivers/rangefinder/rangefinder_pb04.h"
 #include "drivers/rangefinder/rangefinder_upt1.h"
+#include "drivers/rangefinder/rangefinder_vl53l3.h"
 #include "drivers/time.h"
 
 #include "fc/runtime_config.h"
@@ -168,6 +169,15 @@ static bool rangefinderDetect(rangefinderDev_t * dev, uint8_t rangefinderHardwar
             }
             break;
 #endif
+
+#if ENABLE_RANGEFINDER_VL53L3
+        case RANGEFINDER_VL53L3:
+            if (vl53l3Detect(dev)) {
+                rangefinderHardware = RANGEFINDER_VL53L3;
+                rescheduleTask(TASK_RANGEFINDER, TASK_PERIOD_MS(RANGEFINDER_VL53L3_TASK_PERIOD_MS));
+            }
+            break;
+#endif // ENABLE_RANGEFINDER_VL53L3
 
         case RANGEFINDER_NONE:
             rangefinderHardware = RANGEFINDER_NONE;

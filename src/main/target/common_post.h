@@ -807,8 +807,13 @@
 #endif
 #endif // USE_OPTICALFLOW_PB04
 
+// VL53L3CX distance sensor. The board config must also define VL53L3_I2C_INSTANCE.
+#if !defined(ENABLE_RANGEFINDER_VL53L3)
+#define ENABLE_RANGEFINDER_VL53L3 0
+#endif
+
 // Bottom-up: individual rangefinder drivers → USE_RANGEFINDER
-#if defined(USE_RANGEFINDER_HCSR04) || defined(USE_RANGEFINDER_TF) || defined(USE_RANGEFINDER_MT) || defined(USE_RANGEFINDER_NOOPLOOP) || defined(USE_RANGEFINDER_UPT1) || defined(USE_RANGEFINDER_PB04)
+#if defined(USE_RANGEFINDER_HCSR04) || defined(USE_RANGEFINDER_TF) || defined(USE_RANGEFINDER_MT) || defined(USE_RANGEFINDER_NOOPLOOP) || defined(USE_RANGEFINDER_UPT1) || defined(USE_RANGEFINDER_PB04) || ENABLE_RANGEFINDER_VL53L3
 #ifndef USE_RANGEFINDER
 #define USE_RANGEFINDER
 #endif
