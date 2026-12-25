@@ -30,6 +30,7 @@
 #include "config/feature.h"
 
 #include "drivers/barometer/barometer_spa06_probe.h"
+#include "drivers/opticalflow/opticalflow_pmw3901.h"
 
 #include "fc/runtime_config.h"
 
@@ -58,6 +59,10 @@ void sensorsPreInit(void)
     memset(detectedGyros, 0, sizeof(detectedGyros));
 
     gyroPreInit();
+
+#if ENABLE_OPTICALFLOW_PMW3901
+    pmw3901PreInit();
+#endif // ENABLE_OPTICALFLOW_PMW3901
 
 #ifdef USE_MAG
     compassPreInit();

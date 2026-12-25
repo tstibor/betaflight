@@ -176,7 +176,10 @@ const char * const lookupTableOpticalflowHardware[OPTICALFLOW_HARDWARE_COUNT] = 
     [OPTICALFLOW_NONE] = "NONE",
     [OPTICALFLOW_MT] = "MT",
     [OPTICALFLOW_UPT1] = "UPT1",
-    [OPTICALFLOW_PB04] = "PB04"
+    [OPTICALFLOW_PB04] = "PB04",
+#if ENABLE_OPTICALFLOW_PMW3901
+    [OPTICALFLOW_PMW3901] = "PMW3901",
+#endif // ENABLE_OPTICALFLOW_PMW3901
 };
 
 // sync with pitotSensor_e

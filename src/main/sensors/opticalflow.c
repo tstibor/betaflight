@@ -47,6 +47,7 @@
 #include "pg/pg_ids.h"
 
 #include "drivers/time.h"
+#include "drivers/opticalflow/opticalflow_pmw3901.h"
 #include "drivers/rangefinder/rangefinder.h"
 #include "drivers/rangefinder/rangefinder_lidarmt.h"
 #ifdef USE_RANGEFINDER_PB04
@@ -121,6 +122,15 @@ static bool opticalflowDetect(opticalflowDev_t * dev, uint8_t opticalflowHardwar
             }
             break;
 #endif
+
+#if ENABLE_OPTICALFLOW_PMW3901
+        case OPTICALFLOW_PMW3901:
+            if (pmw3901Detect(dev)) {
+                opticalflowHardware = OPTICALFLOW_PMW3901;
+                rescheduleTask(TASK_OPTICALFLOW, TASK_PERIOD_MS(dev->delayMs));
+            }
+            break;
+#endif // ENABLE_OPTICALFLOW_PMW3901
 
         case OPTICALFLOW_NONE:
             opticalflowHardware = OPTICALFLOW_NONE;

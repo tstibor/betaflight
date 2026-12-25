@@ -819,8 +819,14 @@
 #endif
 #endif // USE_RANGEFINDER_XXX
 
+// PMW3901 optical flow sensor. The board config must also define
+// PMW3901_SPI_INSTANCE and PMW3901_CS_PIN.
+#if !defined(ENABLE_OPTICALFLOW_PMW3901)
+#define ENABLE_OPTICALFLOW_PMW3901 0
+#endif
+
 // Bottom-up: individual opticalflow drivers → USE_OPTICALFLOW
-#if defined(USE_OPTICALFLOW_MT) || defined(USE_OPTICALFLOW_UPT1) || defined(USE_OPTICALFLOW_PB04)
+#if defined(USE_OPTICALFLOW_MT) || defined(USE_OPTICALFLOW_UPT1) || defined(USE_OPTICALFLOW_PB04) || ENABLE_OPTICALFLOW_PMW3901
 #ifndef USE_OPTICALFLOW
 #define USE_OPTICALFLOW
 #endif

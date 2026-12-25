@@ -264,6 +264,15 @@ ina3221_unittest_DEFINES := \
 		INA3221_CHANNEL=2 \
 		INA3221_SHUNT_MILLIOHMS=10
 
+opticalflow_pmw3901_unittest_SRC := \
+		$(USER_DIR)/drivers/opticalflow/opticalflow_pmw3901.c
+
+opticalflow_pmw3901_unittest_DEFINES := \
+		USE_SPI= \
+		ENABLE_OPTICALFLOW_PMW3901=1 \
+		PMW3901_SPI_INSTANCE=NULL \
+		PMW3901_CS_PIN=NONE
+
 rangefinder_vl53l3_unittest_SRC := \
 		$(USER_DIR)/drivers/rangefinder/rangefinder_vl53l3.c
 
