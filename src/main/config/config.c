@@ -488,7 +488,7 @@ static void validateAndFixConfig(void)
     }
 
 #if defined(USE_BEEPER)
-#ifdef USE_TIMER
+#if defined(USE_TIMER) && !ENABLE_BEEPER_PWM_ANY_PIN
     if (beeperDevConfig()->frequency && !timerGetConfiguredByTag(beeperDevConfig()->ioTag)) {
         beeperDevConfigMutable()->frequency = 0;
     }

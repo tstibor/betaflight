@@ -777,6 +777,12 @@
 #undef BEEPER_PWM_HZ
 #endif
 
+// Set to 1 if the PWM beeper driver can use any pin, without an entry in the
+// timer table.
+#if !defined(ENABLE_BEEPER_PWM_ANY_PIN)
+#define ENABLE_BEEPER_PWM_ANY_PIN 0
+#endif
+
 #if defined(USE_DMA_SPEC)
 #define USE_TIMER_DMA
 #else

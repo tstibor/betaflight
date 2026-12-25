@@ -125,6 +125,9 @@
 #undef USE_SERIAL_4WAY_SK_BOOTLOADER
 #undef USE_MULTI_GYRO
 
+// The beeper PWM (LEDC) goes to its pin through the GPIO matrix.
+#define ENABLE_BEEPER_PWM_ANY_PIN 1
+
 // ---------------------------------------------------------------------------
 // Board-specific bring-up defaults for the bare "lonely binary" TARGET build
 // (make ESP32S3). For a unified board build (make CONFIG=<board>) USE_CONFIG

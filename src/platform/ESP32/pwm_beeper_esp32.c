@@ -76,6 +76,13 @@ void beeperPwmInit(const ioTag_t tag, uint16_t frequency)
     ledc_ll_timer_resume(&LEDC, LEDC_LOW_SPEED_MODE, 2);
 
     ledc_ll_bind_channel_timer(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, 2);
+    // A static duty needs the fade parameters (scale 0 = no fade), see pwm_motor_esp32.c
+    ledc_ll_set_hpoint(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, 0);
+    ledc_ll_set_duty_direction(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, LEDC_DUTY_DIR_INCREASE);
+    ledc_ll_set_duty_num(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, 1);
+    ledc_ll_set_duty_cycle(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, 1);
+    ledc_ll_set_duty_scale(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, 0);
+    ledc_ll_set_idle_level(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, 0);
     ledc_ll_set_sig_out_en(&LEDC, LEDC_LOW_SPEED_MODE, beeperLedcChannel, true);
 
     // 50% duty for square wave
