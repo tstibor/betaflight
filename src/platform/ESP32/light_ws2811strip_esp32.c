@@ -51,8 +51,12 @@
 // The LED strip uses the next available TX channel after DShot.
 #if defined(ESP32S3)
 #define WS2812_RMT_TX_CHANNELS  4   // ESP32-S3: 4 TX + 4 RX channels
+// The strip is on the last used TX channel, so it can also use the memory of the
+// free TX channels after it.
+#define WS2812_RMT_MAX_MEM_BLOCKS 4
 #else
 #define WS2812_RMT_TX_CHANNELS  8   // ESP32: 8 bidirectional channels
+#define WS2812_RMT_MAX_MEM_BLOCKS 1
 #endif
 #define WS2812_RMT_CLK_DIV     4       // 80MHz / 4 = 20MHz (50ns per tick)
 #define WS2812_T0H_TICKS       8       // 400ns
@@ -71,6 +75,9 @@ static IO_t ledStripIO = IO_NONE;
 static bool ws2812Initialized = false;
 static ledStripFormatRGB_e ledFormat = LED_GRB;
 static uint8_t ws2812RmtChannel = 0;
+static uint8_t ws2812MemBlocks = 1;
+static unsigned ws2812LedCount = 0;
+static bool ws2812TransferActive = false;
 
 // Software buffer for LED strip RMT items
 // 24 bits per LED (GRB), plus end marker
@@ -144,7 +151,8 @@ bool ws2811LedStripHardwareInit(void)
     uint32_t pin = IO_Pin(ledStripIO);
 
     rmt_ll_tx_set_channel_clock_div(&RMT, ch, WS2812_RMT_CLK_DIV);
-    rmt_ll_tx_set_mem_blocks(&RMT, ch, 1);
+    ws2812MemBlocks = MIN(WS2812_RMT_MAX_MEM_BLOCKS, WS2812_RMT_TX_CHANNELS - ch);
+    rmt_ll_tx_set_mem_blocks(&RMT, ch, ws2812MemBlocks);
     rmt_ll_tx_fix_idle_level(&RMT, ch, 0, true);
     rmt_ll_tx_enable_carrier_modulation(&RMT, ch, false);
     rmt_ll_tx_enable_loop(&RMT, ch, false);
@@ -167,6 +175,9 @@ void ws2811LedStripUpdateTransferBuffer(const rgbColor24bpp_t *color, unsigned l
 {
     if (!ws2812Initialized || ledIndex >= WS2812_MAX_LEDS) return;
 
+    // The caller writes the LEDs in sequence, so the last index gives the count.
+    ws2812LedCount = ledIndex + 1;
+
     rmt_symbol_word_t *items = &ws2812RmtBuffer[ledIndex * WS2812_BITS_PER_LED];
 
     switch (ledFormat) {
@@ -184,20 +195,35 @@ void ws2811LedStripUpdateTransferBuffer(const rgbColor24bpp_t *color, unsigned l
     }
 }
 
+// The previous transfer is usually complete before the next one starts.
+static void ws2812WaitTransferDone(void)
+{
+    if (!ws2812TransferActive) return;
+
+    const timeUs_t startUs = micros();
+    while (!(rmt_ll_tx_get_interrupt_status_raw(&RMT, ws2812RmtChannel) & RMT_LL_EVENT_TX_DONE(ws2812RmtChannel))) {
+        if (cmpTimeUs(micros(), startUs) >= 5000) {
+            break;  // 5ms safety timeout
+        }
+    }
+    rmt_ll_clear_interrupt_status(&RMT, RMT_LL_EVENT_TX_DONE(ws2812RmtChannel));
+    ws2812TransferActive = false;
+}
+
 void ws2811LedStripStartTransfer(void)
 {
     if (!ws2812Initialized) return;
 
-    ws2811LedDataTransferInProgress = true;
+    ws2812WaitTransferDone();
 
     const uint8_t ch = ws2812RmtChannel;
-    const uint32_t totalItems = WS2811_LED_STRIP_LENGTH * WS2812_BITS_PER_LED;
 
     // Write RMT items to hardware memory via RMTMEM
-    // Each channel has SOC_RMT_MEM_WORDS_PER_CHANNEL (48) items
-    // For longer strips we are limited to what fits in one memory block
+    // Each memory block has SOC_RMT_MEM_WORDS_PER_CHANNEL (48) items
+    // Send only full LEDs that fit in the memory, and leave room for the end marker
     volatile uint32_t *rmtMem = &RMTMEM[ch * SOC_RMT_MEM_WORDS_PER_CHANNEL];
-    const uint32_t copyLen = MIN(totalItems, (uint32_t)(SOC_RMT_MEM_WORDS_PER_CHANNEL - 1));  // Leave room for end marker
+    const uint32_t maxLeds = (ws2812MemBlocks * SOC_RMT_MEM_WORDS_PER_CHANNEL - 1) / WS2812_BITS_PER_LED;
+    const uint32_t copyLen = MIN(ws2812LedCount, maxLeds) * WS2812_BITS_PER_LED;
 
     for (uint32_t i = 0; i < copyLen; i++) {
         rmtMem[i] = ws2812RmtBuffer[i].val;
@@ -208,15 +234,9 @@ void ws2811LedStripStartTransfer(void)
     rmt_ll_tx_reset_pointer(&RMT, ch);
     rmt_ll_tx_start(&RMT, ch);
 
-    // Wait for TX_DONE instead of blind delay
-    const timeUs_t startUs = micros();
-    while (!(rmt_ll_tx_get_interrupt_status_raw(&RMT, ch) & RMT_LL_EVENT_TX_DONE(ch))) {
-        if (cmpTimeUs(micros(), startUs) >= 5000) {
-            break;  // 5ms safety timeout
-        }
-    }
-    rmt_ll_clear_interrupt_status(&RMT, RMT_LL_EVENT_TX_DONE(ch));
+    ws2812TransferActive = true;
 
+    // The hardware has its own copy of the data, so the caller can continue.
     ws2811LedDataTransferInProgress = false;
 }
 
