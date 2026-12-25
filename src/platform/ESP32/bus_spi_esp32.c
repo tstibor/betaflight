@@ -580,6 +580,10 @@ FAST_CODE bool spiInternalReadWriteBufPolled(spiResource_t *instance, const uint
         spi_ll_dma_tx_enable(hw, false);
         spi_ll_dma_rx_enable(hw, false);
 
+        // A DMA transfer leaves the transfer done flag set. Clear it, or the
+        // wait below ends before this transfer is complete.
+        spi_ll_clear_int_stat(hw);
+
         // Apply config and start transfer
         spi_ll_apply_config(hw);
         spi_ll_user_start(hw);
@@ -588,9 +592,6 @@ FAST_CODE bool spiInternalReadWriteBufPolled(spiResource_t *instance, const uint
         while (!spi_ll_usr_is_done(hw)) {
             // busy wait
         }
-
-        // Clear the transfer done interrupt flag
-        spi_ll_clear_int_stat(hw);
 
         // Read RX data from hardware buffer
         if (rxData) {
