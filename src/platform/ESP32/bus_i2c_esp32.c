@@ -349,10 +349,15 @@ bool i2cReadBuffer(i2cDevice_e device, uint8_t addr_, uint8_t reg_, uint8_t len,
     // Clear any pending interrupts
     i2c_ll_clear_intr_mask(hw, 0xFFFFFFFF);
 
+    // As on the other platforms, 0xFF means that there is no register byte
+    const bool sendRegister = reg_ != 0xFF;
+
     // Load TX FIFO: address (write), register, address (read)
-    uint8_t addrW = (addr_ << 1) | 0;  // Write bit = 0
-    i2c_ll_write_txfifo(hw, &addrW, 1);
-    i2c_ll_write_txfifo(hw, &reg_, 1);
+    if (sendRegister) {
+        uint8_t addrW = (addr_ << 1) | 0;  // Write bit = 0
+        i2c_ll_write_txfifo(hw, &addrW, 1);
+        i2c_ll_write_txfifo(hw, &reg_, 1);
+    }
     uint8_t addrR = (addr_ << 1) | 1;  // Read bit = 1
     i2c_ll_write_txfifo(hw, &addrR, 1);
 
@@ -364,18 +369,20 @@ bool i2cReadBuffer(i2cDevice_e device, uint8_t addr_, uint8_t reg_, uint8_t len,
     cmd.op_code = I2C_LL_CMD_RESTART;
     i2c_ll_master_write_cmd_reg(hw, cmd, cmdIdx++);
 
-    // Command 1: WRITE 2 bytes (addr+W, register)
-    cmd.val = 0;
-    cmd.op_code = I2C_LL_CMD_WRITE;
-    cmd.byte_num = 2;
-    cmd.ack_en = 1;
-    cmd.ack_exp = 0;
-    i2c_ll_master_write_cmd_reg(hw, cmd, cmdIdx++);
+    if (sendRegister) {
+        // Command 1: WRITE 2 bytes (addr+W, register)
+        cmd.val = 0;
+        cmd.op_code = I2C_LL_CMD_WRITE;
+        cmd.byte_num = 2;
+        cmd.ack_en = 1;
+        cmd.ack_exp = 0;
+        i2c_ll_master_write_cmd_reg(hw, cmd, cmdIdx++);
 
-    // Command 2: REPEATED START
-    cmd.val = 0;
-    cmd.op_code = I2C_LL_CMD_RESTART;
-    i2c_ll_master_write_cmd_reg(hw, cmd, cmdIdx++);
+        // Command 2: REPEATED START
+        cmd.val = 0;
+        cmd.op_code = I2C_LL_CMD_RESTART;
+        i2c_ll_master_write_cmd_reg(hw, cmd, cmdIdx++);
+    }
 
     // Command 3: WRITE 1 byte (addr+R)
     cmd.val = 0;

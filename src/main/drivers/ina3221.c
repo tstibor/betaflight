@@ -41,9 +41,10 @@
 #define INA3221_REG_CONFIG          0x00
 #define INA3221_REG_SHUNT(channel)  (2 * (channel) - 1)
 #define INA3221_REG_BUS(channel)    (2 * (channel))
-#define INA3221_REG_DIE_ID          0xFF
+// The die ID register is 0xFF, which the I2C drivers use for "no register".
+#define INA3221_REG_MANUFACTURER_ID 0xFE
 
-#define INA3221_DIE_ID              0x3220
+#define INA3221_MANUFACTURER_ID     0x5449
 
 #define INA3221_CONFIG_CHANNEL_ENABLE(channel) (1 << (15 - (channel)))
 #define INA3221_CONFIG_AVERAGE_16   (2 << 9)
@@ -115,8 +116,8 @@ bool ina3221Init(void)
     }
     ina3221Dev.busType_u.i2c.address = INA3221_I2C_ADDRESS;
 
-    uint16_t dieId;
-    if (!ina3221ReadRegister(INA3221_REG_DIE_ID, &dieId) || dieId != INA3221_DIE_ID) {
+    uint16_t manufacturerId;
+    if (!ina3221ReadRegister(INA3221_REG_MANUFACTURER_ID, &manufacturerId) || manufacturerId != INA3221_MANUFACTURER_ID) {
         return false;
     }
 

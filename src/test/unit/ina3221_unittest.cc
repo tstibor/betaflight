@@ -42,7 +42,7 @@ class Ina3221Test : public ::testing::Test {
 protected:
     void SetUp() override
     {
-        registers = { { 0x00, 0x7127 }, { 0xFF, 0x3220 } };
+        registers = { { 0x00, 0x7127 }, { 0xFE, 0x5449 } };
         busWorks = true;
         readCount = 0;
     }
@@ -77,7 +77,7 @@ TEST_F(Ina3221Test, HandlesNegativeValues)
 
 TEST_F(Ina3221Test, DoesNotReadAMissingOrWrongDevice)
 {
-    registers[0xFF] = 0x1234;
+    registers[0xFE] = 0x1234;
     EXPECT_FALSE(ina3221Init());
     busWorks = false;
     EXPECT_FALSE(ina3221Init());
